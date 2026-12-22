@@ -1,0 +1,36 @@
+# Шлюз Studyflow (Node). Устанавливается в /etc/systemd/system/.
+[Unit]
+Description=Studyflow: шлюз (страницы, авторизация, прокси)
+After=network-online.target studyflow-llm.service
+Wants=network-online.target studyflow-llm.service
+
+[Service]
+Type=simple
+User=studyflow
+Group=studyflow
+WorkingDirectory=/opt/studyflow/gateway
+EnvironmentFile=/etc/studyflow/gateway.env
+ExecStart=/usr/bin/node /opt/studyflow/gateway/server.js
+Restart=on-failure
+RestartSec=2
+
+# Шлюз при SIGTERM завершает открытые стримы и закрывает соединения.
+KillSignal=SIGTERM
+TimeoutStopSec=15
+LimitNOFILE=65536
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictSUIDSGID=yes
+LockPersonality=yes
+# MemoryDenyWriteExecute намеренно не включён: JIT движка V8 требует записываемой исполняемой памяти.
+
+[Install]
+WantedBy=multi-user.target

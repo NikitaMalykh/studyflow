@@ -1,0 +1,74 @@
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: studyflow
+      POSTGRES_PASSWORD: studyflow
+      POSTGRES_DB: studyflow
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - studyflow-pg:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U studyflow -d studyflow"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build:
+      context: .
+      dockerfile: infra/docker/backend.Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      STUDYFLOW_ENV: ${STUDYFLOW_ENV:-dev}
+      LISTEN_HOST: 0.0.0.0
+      LISTEN_PORT: "8100"
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-dev-internal-token-not-for-production}
+      DATABASE_URL: ${COMPOSE_DATABASE_URL:-postgresql://studyflow:studyflow@postgres:5432/studyflow}
+      LLM_MODE: ${LLM_MODE:-fake}
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:8000/v1}
+      LLM_MODEL: ${LLM_MODEL:-qwen3.8-flash-heretic}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      PLANNER_ENABLED: ${PLANNER_ENABLED:-1}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/internal/health', timeout=3)"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+  gateway:
+    build:
+      context: .
+      dockerfile: infra/docker/gateway.Dockerfile
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${PORT:-3000}:3000"
+    environment:
+      STUDYFLOW_ENV: ${STUDYFLOW_ENV:-dev}
+      AUTH_MODE: ${AUTH_MODE:-dev}
+      AUTH_COOKIE_NAME: ${AUTH_COOKIE_NAME:-}
+      AUTH_SESSION_URL: ${AUTH_SESSION_URL:-}
+      AUTH_LOGIN_URL: ${AUTH_LOGIN_URL:-}
+      AUTH_LOGOUT_URL: ${AUTH_LOGOUT_URL:-}
+      HOST: 0.0.0.0
+      PORT: "3000"
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:${PORT:-3000}}
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-dev-internal-token-not-for-production}
+      LLM_SERVER_URL: http://backend:8100
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+volumes:
+  studyflow-pg:

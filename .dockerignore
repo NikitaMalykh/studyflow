@@ -1,0 +1,13 @@
+**
+!backend/
+!backend/src/
+!backend/src/**
+!backend/pyproject.toml
+!backend/uv.lock
+!frontend/
+!frontend/**
+!gateway/
+!gateway/**
+**/.env*
+**/__pycache__/
+**/node_modules/

@@ -1,0 +1,46 @@
+# Сервер обработки ЛЛМ Studyflow. Устанавливается в /etc/systemd/system/.
+# Запускается интерпретатором из окружения напрямую, не через `uv run`: обёртка задерживает
+# остановку сервиса на секунды (проверено: 8,9 с против 0,2 с).
+[Unit]
+Description=Studyflow: сервер обработки ЛЛМ
+After=network-online.target postgresql.service
+Wants=network-online.target
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=studyflow
+Group=studyflow
+WorkingDirectory=/opt/studyflow/backend
+EnvironmentFile=/etc/studyflow/llm.env
+# Настройки планировщика (этап «расписание»); читается после основного файла и переопределяет его. Необязателен.
+EnvironmentFile=-/etc/studyflow/llm.planner.env
+ExecStart=/opt/studyflow/backend/.venv/bin/python -m studyflow
+Restart=on-failure
+RestartSec=3
+
+# Память. Решатель расписания работает в этом же процессе (ориентир: ≈ 0,6 ГиБ на решение на пределе бюджета, решений
+# не больше двух сразу). Предел защищает PostgreSQL и шлюз от OOM-killer: при превышении остановится и
+# перезапустится только этот сервис (Restart=on-failure).
+MemoryMax=3G
+
+# Штатная остановка (SIGTERM): сервис сам останавливает ходы, записывает частичные ответы
+# (до SHUTDOWN_WAIT = 8 с) и закрывает стримы. Запас — на ожидание uvicorn.
+KillSignal=SIGTERM
+TimeoutStopSec=30
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

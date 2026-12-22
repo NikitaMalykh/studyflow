@@ -1,0 +1,627 @@
+{
+  "add_task": {
+    "type": "function",
+    "function": {
+      "name": "add_task",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Short task title, up to 120 characters"
+          },
+          "hours": {
+            "type": "number",
+            "description": "Hours of work needed, e.g. 3 or 1.5 (from 5 minutes to 200 hours)"
+          },
+          "deadline": {
+            "type": "string",
+            "description": "Deadline, YYYY-MM-DD HH:MM; a date without time means the end of that day"
+          },
+          "course": {
+            "type": "string",
+            "description": "Subject as the user names it, e.g. «Физика»"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Kind of work: lab, test, homework, exam, project, reading or your own word"
+          },
+          "points": {
+            "type": "number",
+            "description": "Points awarded for finishing on time"
+          },
+          "priority": {
+            "enum": [
+              "low",
+              "normal",
+              "high",
+              "must"
+            ],
+            "type": "string",
+            "description": "Importance: must — mandatory, scheduled before everything else",
+            "default": "normal"
+          },
+          "splittable": {
+            "type": "boolean",
+            "description": "Whether it may be split into several sessions; omitted — yes if the task is longer than 2 hours"
+          },
+          "not_before": {
+            "type": "string",
+            "description": "Must not start earlier than this: YYYY-MM-DD HH:MM; a date alone means the start of that day"
+          },
+          "after": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Ids of tasks that must be finished first, e.g. [\"T3\"]"
+          },
+          "late": {
+            "enum": [
+              "never",
+              "allowed"
+            ],
+            "type": "string",
+            "description": "allowed — may be finished after the deadline (share of points — late_percent), never — may not"
+          },
+          "late_percent": {
+            "type": "integer",
+            "description": "Share of points (0–100) awarded when late; a share above 0 allows lateness; to allow it with no points pass late=allowed and late_percent=0"
+          },
+          "min_session_hours": {
+            "type": "number",
+            "description": "Shortest session of a splittable task, hours (default 1; above 3 — also pass max_session_hours)"
+          },
+          "max_session_hours": {
+            "type": "number",
+            "description": "Longest session of a splittable task, hours (default 3)"
+          }
+        },
+        "required": [
+          "title",
+          "hours"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Add a study task: work the student has to DO (homework, lab report, exam preparation, reading). The scheduler finds time for it. Returns its id (T7). Times are local, YYYY-MM-DD HH:MM. Never use it for classes, lectures or other commitments with a fixed time: those are busy time (add_event)."
+    }
+  },
+  "update_task": {
+    "type": "function",
+    "function": {
+      "name": "update_task",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Task id, e.g. T7"
+          },
+          "title": {
+            "type": "string",
+            "description": "New title"
+          },
+          "hours": {
+            "type": "number",
+            "description": "New total duration in hours (time already done is kept)"
+          },
+          "deadline": {
+            "type": "string",
+            "description": "New deadline, YYYY-MM-DD HH:MM or a date (then the end of that day)"
+          },
+          "course": {
+            "type": "string",
+            "description": "New subject"
+          },
+          "kind": {
+            "type": "string",
+            "description": "New kind of work"
+          },
+          "points": {
+            "type": "number",
+            "description": "New points for finishing on time"
+          },
+          "priority": {
+            "enum": [
+              "low",
+              "normal",
+              "high",
+              "must"
+            ],
+            "type": "string",
+            "description": "New importance"
+          },
+          "splittable": {
+            "type": "boolean",
+            "description": "Whether it may be split into sessions"
+          },
+          "not_before": {
+            "type": "string",
+            "description": "New \"not before\": YYYY-MM-DD HH:MM or a date (then the start of that day)"
+          },
+          "after": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "New full list of predecessors (replaces the old one), e.g. [\"T3\"]; an empty list removes all"
+          },
+          "late": {
+            "enum": [
+              "never",
+              "allowed"
+            ],
+            "type": "string",
+            "description": "allowed — may be finished after the deadline, never — may not"
+          },
+          "late_percent": {
+            "type": "integer",
+            "description": "Share of points (0–100) awarded when late"
+          },
+          "min_session_hours": {
+            "type": "number",
+            "description": "Shortest session of a splittable task, hours"
+          },
+          "max_session_hours": {
+            "type": "number",
+            "description": "Longest session of a splittable task, hours"
+          },
+          "clear": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Fields to clear: deadline, course, kind, points, not_before, after, min_session_hours, max_session_hours"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Change fields of a task: pass only what changes. Fields are the same as in add_task."
+    }
+  },
+  "complete_task": {
+    "type": "function",
+    "function": {
+      "name": "complete_task",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Task id, e.g. T7"
+          },
+          "done": {
+            "type": "boolean",
+            "description": "true — done, false — back to work",
+            "default": true
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Mark a task as done (done=true) or put it back to work (done=false)."
+    }
+  },
+  "log_progress": {
+    "type": "function",
+    "function": {
+      "name": "log_progress",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Task id, e.g. T7"
+          },
+          "hours": {
+            "type": "number",
+            "description": "Hours done (added to what is already recorded), e.g. 1.5"
+          }
+        },
+        "required": [
+          "id",
+          "hours"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Record how much time has already been spent on a task: the remainder shrinks, and at zero the task becomes done."
+    }
+  },
+  "delete_tasks": {
+    "type": "function",
+    "function": {
+      "name": "delete_tasks",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Task ids, e.g. [\"T1\", \"T4\"]"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Delete tasks (soft: for 30 days they can be brought back with restore_tasks). Pass several tasks in ONE call.\n\nDeleting two or more tasks, rules or events in one turn is confirmed by the user."
+    }
+  },
+  "restore_tasks": {
+    "type": "function",
+    "function": {
+      "name": "restore_tasks",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Ids of deleted tasks, e.g. [\"T1\", \"T4\"]"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Bring back deleted tasks (within 30 days after deletion)."
+    }
+  },
+  "list_tasks": {
+    "type": "function",
+    "function": {
+      "name": "list_tasks",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "active",
+              "done",
+              "deleted",
+              "all"
+            ],
+            "type": "string",
+            "description": "active — in work (default), done — finished, deleted — deleted, all — everything",
+            "default": "active"
+          },
+          "query": {
+            "type": "string",
+            "description": "Part of the title to search for, e.g. «лаба»"
+          },
+          "course": {
+            "type": "string",
+            "description": "Only tasks of this subject"
+          },
+          "offset": {
+            "type": "integer",
+            "description": "How many first rows to skip (default 0); to continue pass the value of next from the previous answer",
+            "default": 0
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "description": "List tasks with their place in the schedule. Narrow the request first (query, course, status); page through only when the full list is needed."
+    }
+  },
+  "add_rule": {
+    "type": "function",
+    "function": {
+      "name": "add_rule",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "rule": {
+            "type": "object",
+            "description": "The rule — a JSON object with an \"op\" field (grammar is in the tool description)"
+          },
+          "hard": {
+            "type": "boolean",
+            "description": "true — must never be broken; false — a wish the schedule tries to satisfy",
+            "default": true
+          },
+          "weight": {
+            "type": "integer",
+            "description": "Importance of the wish, 1–10 (default 5); only with hard=false"
+          }
+        },
+        "required": [
+          "rule"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Add a schedule rule: a constraint or a wish about WHEN tasks may be scheduled (days, hours, limits, order); returns its id (R3). An error names the path to the wrong node: fix it and call again.\nA rule is a JSON object with an \"op\" field. Simple rules:\n  {\"op\":\"no_work\",\"weekdays\":[6,7]} — no work on these weekdays (1 = Monday … 7 = Sunday); instead of or together with weekdays: \"dates\":[\"2026-11-21\"], \"date_from\"/\"date_to\" (inclusive), time of day \"time_from\":\"21:00\",\"time_to\":\"24:00\" ([from, to); 24:00 only in time_to; a night interval takes two rules). All given filters apply together (intersection). Tasks — \"tasks\".\n  {\"op\":\"only_work\",\"tasks\":{\"course\":\"Матан\"},\"time_from\":\"08:00\",\"time_to\":\"12:00\"} — schedule these tasks only on the given days and hours (same fields)\n  {\"op\":\"max_hours_per_day\",\"hours\":4} — at most this many hours of work per day (\"weekdays\", \"dates\", \"tasks\" allowed)\n  {\"op\":\"max_tasks_per_day\",\"limit\":3} — at most this many different tasks per day (0 — none)\n  {\"op\":\"max_hours_per_week\",\"hours\":20} — at most this many per calendar week Mon–Sun (a week that started before today counts only its remaining days)\n  {\"op\":\"order\",\"first\":\"T1\",\"then\":\"T2\"} — T2 starts after T1 ends, if both are scheduled\n  {\"op\":\"pin\",\"task\":\"T3\",\"start\":\"2026-11-20 18:00\"} — a non-splittable task, if scheduled, starts exactly at this local time\nSelector \"tasks\": {\"ids\":[\"T1\",\"T2\"]}, {\"course\":\"Физика\"}, {\"kind\":\"lab\"} or a combination (all conditions together); without it the rule applies to all tasks.\nCompound: {\"op\":\"all_of\",\"rules\":[…]} — all rules; {\"op\":\"any_of\",\"rules\":[…]} — at least one, ONE branch for the whole schedule (to allow each session any of the options, forbid the complement with no_work); {\"op\":\"if\",\"cond\":condition,\"then\":rule,\"else\":rule} — the condition is written as in grading formulas (else is optional).\nA rule with a time of day can only be hard. A condition alone is not a rule: \"the task is mandatory\" is priority must."
+    }
+  },
+  "update_rule": {
+    "type": "function",
+    "function": {
+      "name": "update_rule",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Rule id, e.g. R3"
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "true — the rule applies, false — switched off (stays in the list)"
+          },
+          "hard": {
+            "type": "boolean",
+            "description": "true — must never be broken, false — a wish"
+          },
+          "weight": {
+            "type": "integer",
+            "description": "Importance of the wish, 1–10"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Enable, disable, soften or harden a rule, or change its weight. The rule itself cannot be edited: delete it and add a new one."
+    }
+  },
+  "delete_rules": {
+    "type": "function",
+    "function": {
+      "name": "delete_rules",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Rule ids, e.g. [\"R1\", \"R2\"]"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Delete rules permanently (cannot be undone). Pass several rules in ONE call.\n\nDeleting two or more tasks, rules or events in one turn is confirmed by the user."
+    }
+  },
+  "add_event": {
+    "type": "function",
+    "function": {
+      "name": "add_event",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Title, e.g. «Матанализ, лекция»"
+          },
+          "start": {
+            "type": "string",
+            "description": "Start, HH:MM"
+          },
+          "end": {
+            "type": "string",
+            "description": "End, HH:MM (may be 24:00); write an interval crossing midnight as two events"
+          },
+          "weekdays": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "For a weekly event: weekdays, 1 = Monday … 7 = Sunday, e.g. [1, 3]"
+          },
+          "date": {
+            "type": "string",
+            "description": "For a one-off event: date YYYY-MM-DD, no later than two weeks ahead"
+          },
+          "valid_from": {
+            "type": "string",
+            "description": "The weekly event applies from this date (YYYY-MM-DD, inclusive)"
+          },
+          "valid_to": {
+            "type": "string",
+            "description": "The weekly event applies through this date (YYYY-MM-DD, inclusive)"
+          },
+          "priority": {
+            "type": "integer",
+            "description": "How bad it is to skip this event by scheduling a task over it, 0–20: 20 (default) — can never be skipped; 1–19 — skipped only when tasks do not fit otherwise, lowest first; 0 — the time counts as free"
+          }
+        },
+        "required": [
+          "title",
+          "start",
+          "end"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Add busy time: a commitment with a fixed time (class, lecture, seminar, training, job). Tasks are not scheduled over it unless its priority allows skipping. Weekly — weekdays; one-off — date. The same time slot on several weekdays is ONE call listing all those weekdays; do not add busy time that the state note already lists (E…), except to raise its priority for a period (same event again with valid_from, valid_to and a higher priority)."
+    }
+  },
+  "set_event_priority": {
+    "type": "function",
+    "function": {
+      "name": "set_event_priority",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Busy-time ids, e.g. [\"E1\", \"E2\"]"
+          },
+          "priority": {
+            "type": "integer",
+            "description": "0–20: 20 — can never be skipped; 1–19 — a task may be scheduled over it only when tasks do not fit otherwise, lowest first; 0 — the time counts as free"
+          }
+        },
+        "required": [
+          "ids",
+          "priority"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Set the skip priority of existing busy time. Pass all events that get the same priority in ONE call."
+    }
+  },
+  "skip_events": {
+    "type": "function",
+    "function": {
+      "name": "skip_events",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Ids of the weekly busy time, e.g. [\"E5\", \"E12\"]"
+          },
+          "dates": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The dates it is skipped on, YYYY-MM-DD, e.g. [\"2026-11-20\"]"
+          },
+          "undo": {
+            "type": "boolean",
+            "description": "true — bring the events back on these dates",
+            "default": false
+          }
+        },
+        "required": [
+          "ids",
+          "dates"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Cancel weekly busy time on specific dates: on those dates it does not apply and its time is free; other weeks are untouched. Use it when the user will not attend something on a given day (\"today I am not going\", \"tomorrow I skip the first class\"). Pass all events of that day in ONE call."
+    }
+  },
+  "delete_events": {
+    "type": "function",
+    "function": {
+      "name": "delete_events",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Busy-time ids, e.g. [\"E1\", \"E2\"]"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Delete busy time permanently. Pass several events in ONE call.\n\nDeleting two or more tasks, rules or events in one turn is confirmed by the user."
+    }
+  },
+  "set_timezone": {
+    "type": "function",
+    "function": {
+      "name": "set_timezone",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "timezone": {
+            "type": "string",
+            "description": "Zone name, e.g. Asia/Novosibirsk"
+          }
+        },
+        "required": [
+          "timezone"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Set the user's time zone (IANA name by city, e.g. Europe/Moscow); all times in the tools are in it."
+    }
+  },
+  "set_grading": {
+    "type": "function",
+    "function": {
+      "name": "set_grading",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "course": {
+            "type": "string",
+            "description": "Subject, e.g. «Физика»"
+          },
+          "formula": {
+            "type": "object",
+            "description": "The formula — a number or a JSON object with an \"op\" field (grammar is in the tool description)"
+          },
+          "clear": {
+            "type": "boolean",
+            "description": "true — erase the formula of the subject (formula is then omitted)",
+            "default": false
+          }
+        },
+        "required": [
+          "course"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Set the formula of the final score of a subject (its grading scheme) or erase it (clear=true); the schedule places tasks so that the value of the formula is as large as possible. An error names the path to the wrong node: fix it and call again.\nA formula is a number or a JSON object with an \"op\" field. Fractions are exact (0.4 = 2/5).\nCredit: a task that is done or scheduled on time is credited in full; one finished late brings points with the factor late_percent/100 (credited in full only when late_percent = 100); one left out of the schedule brings 0.\nNumbers:\n  {\"op\":\"points\",\"tasks\":{\"kind\":\"lab\"}} — sum of points of the selected tasks with credit applied (selector tasks: ids, course, kind; in a subject formula the selection is already narrowed to that subject; a task without points counts as 0)\n  {\"op\":\"count\",\"tasks\":{\"kind\":\"lab\"}} — number of selected tasks credited in full\n  {\"op\":\"total\",\"tasks\":{\"kind\":\"lab\"}}, {\"op\":\"total_points\",\"tasks\":{\"kind\":\"lab\"}} — number of selected tasks and the sum of their points regardless of the schedule (as of the build)\n  {\"op\":\"hours\",\"tasks\":{\"kind\":\"lab\"},\"weekdays\":[6,7]} — scheduled hours of work (filters weekdays, dates, date_from, date_to)\n  {\"op\":\"add\",\"args\":[{\"op\":\"points\"},5]} — sum; likewise min and max (2 or more arguments), sub — exactly 2\n  {\"op\":\"mul\",\"args\":[0.4,{\"op\":\"points\"}]} — product: at most one factor may depend on the schedule; {\"op\":\"div\",\"args\":[{\"op\":\"points\"},4]} — division by a constant ≠ 0\n  {\"op\":\"floor\",\"arg\":{\"op\":\"points\"}} — rounding to an integer; likewise ceil and round (round: halves up)\n  {\"op\":\"if\",\"cond\":{\"op\":\">=\",\"args\":[{\"op\":\"points\"},30]},\"then\":5,\"else\":0} — value of the chosen branch\n  {\"op\":\"step\",\"x\":{\"op\":\"points\"},\"levels\":[[50,3],[70,4],[90,5]],\"below\":2} — value of the highest threshold not above x; below the lowest — below (default 0); thresholds and values are numbers\n  {\"op\":\"piecewise\",\"x\":{\"op\":\"points\"},\"points\":[[0,0],[50,60],[100,100]]} — polyline through the points (at least two, distinct x), constant outside the end points\nConditions: {\"op\":\">=\",\"args\":[{\"op\":\"points\"},30]} (also \"<=\", \">\", \"<\", \"==\", \"!=\"); {\"op\":\"and\",\"args\":[{\"op\":\"done\",\"task\":\"T1\"},{\"op\":\"scheduled\",\"task\":\"T2\"}]} (and \"or\"); {\"op\":\"not\",\"arg\":{\"op\":\"done\",\"task\":\"T1\"}}; scheduled — the task is in the schedule, done — credited in full.\nA condition cannot be added or multiplied: use {\"op\":\"if\",\"cond\":…,\"then\":1,\"else\":0}. Take the number of tasks and the maximum points from total and total_points, but they cannot be divisors: a divisor is only a number (put the maximum points in as a number). Bring the subject total to a 100-point scale. \"All labs on time\": {\"op\":\"and\",\"args\":[{\"op\":\">=\",\"args\":[{\"op\":\"total\",\"tasks\":{\"kind\":\"lab\"}},1]},{\"op\":\"==\",\"args\":[{\"op\":\"count\",\"tasks\":{\"kind\":\"lab\"}},{\"op\":\"total\",\"tasks\":{\"kind\":\"lab\"}}]}]}."
+    }
+  },
+  "get_schedule": {
+    "type": "function",
+    "function": {
+      "name": "get_schedule",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "date_from": {
+            "type": "string",
+            "description": "First day, YYYY-MM-DD; default today"
+          },
+          "date_to": {
+            "type": "string",
+            "description": "Last day inclusive, YYYY-MM-DD; default 6 days after the first"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "description": "Show the schedule by day: the sessions of each day with task ids. At most 14 days per call; without arguments — a week from today."
+    }
+  },
+  "build_schedule": {
+    "type": "function",
+    "function": {
+      "name": "build_schedule",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "description": "Rebuild the schedule explicitly. After edits it rebuilds itself: call this only if the user asks to rebuild or the previous rebuild failed."
+    }
+  }
+}
